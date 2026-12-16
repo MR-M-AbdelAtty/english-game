@@ -84,7 +84,7 @@ const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const typesOf=g=>g==3?['c','f','r']:['c','r'];
 const maxOf=(g,t)=>(BANK[g][t]||[]).length;
-const defCfg=g=>({g,min:10,n:{c:5,f:g==3?5:0,r:5},shuf:1,fb:1});
+const defCfg=g=>({g,min:10,n:{c:5,f:g==3?5:0,r:5},shuf:1,fb:1,rmc:1});
 let S={cfg:defCfg(1),name:'',qs:[],i:0,score:0,streak:0,best:0,log:[],left:0,tm:null,done:false,t0:0,teacher:false};
 
 /* ---------- helpers ---------- */
@@ -101,6 +101,36 @@ function confetti(){const cs=['#6c4cf1','#22c1c3','#fbbf24','#f43f5e','#16a34a']
 async function copy(t){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}toast('تم النسخ ✅')}
 
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2200)}
+
+/* ---------- distractors for rewrite multiple choice ---------- */
+const SW={is:'are',are:'is',was:'were',were:'was',am:'is',has:'have',have:'has',had:'has',will:'would',would:'will',can:'could',could:'can',"don't":"doesn't","doesn't":"don't","didn't":"doesn't","isn't":"aren't","aren't":"isn't","wasn't":"weren't","weren't":"wasn't","won't":"wouldn't","wouldn't":"won't","hadn't":"hasn't","haven't":"hasn't","hasn't":"haven't","mustn't":"shouldn't","shouldn't":"mustn't",must:'should',should:'must',never:'always',always:'never',more:'most',most:'more',than:'then',because:'so',so:'because',although:'but',ago:'last',for:'since',since:'for',by:'from',been:'being',being:'been',going:'go',told:'said',said:'told',went:'goes',usually:'never',often:'never',sometimes:'always',did:'does',does:'did',do:'does',rang:'rings',feel:'felt',little:'few',few:'little',during:'while',put:'puts',keep:'kept',leave:'left',saw:'sees',bought:'buys',broke:'breaks',made:'makes',got:'gets',took:'takes',gave:'gives',felt:'feels',came:'comes',met:'meets',found:'finds',ate:'eats',slept:'sleeps',the:'a',very:'too'};
+const NOM=new Set(['this','was','has','is','his','its','us','yes','bus','class','glass','less','news','always','sometimes','times','does','goes','says','pyramids','its','gas','thus','plus','unless','across','famous','dangerous','nervous','delicious','previous']);
+function capLike(src,w){return src[0]===src[0].toUpperCase()&&src[0]!==src[0].toLowerCase()?w[0].toUpperCase()+w.slice(1):w}
+const NEG={must:"mustn't",should:"shouldn't",can:"can't",will:"won't",is:"isn't",are:"aren't",was:"wasn't",were:"weren't"};
+const MODAL=new Set(['must','should','can','could','will','would',"mustn't","shouldn't","can't","won't","wouldn't","don't","doesn't","didn't"]);
+function stemFix(st){if(/([b-df-hj-np-tv-z])\1$/.test(st)&&!/(ll|ss)$/.test(st))return st.slice(0,-1);if(/i$/.test(st))return st.slice(0,-1)+'y';if(/[vcz]$/.test(st)||/[aeiou][dkm]$/.test(st)&&!/(ee|oo|ea|oa)[dkm]$/.test(st))return st+'e';return st}
+function ing(b){if(/ie$/.test(b))return b.slice(0,-2)+'ying';if(/[^e]e$/.test(b))return b.slice(0,-1)+'ing';return b+'ing'}
+function s3(b){return /(s|sh|ch|x|o)$/.test(b)?b+'es':/[^aeiou]y$/.test(b)?b.slice(0,-1)+'ies':b+'s'}
+function morph(w,prev){const l=w.toLowerCase(),hi=[],lo=[];
+ if(SW[l])hi.push(SW[l]);if(NEG[l])hi.push(NEG[l]);
+ if(w[0]!==l[0])return {hi:[...new Set(hi)].map(x=>capLike(w,x)),lo:[]};
+ if(/^[a-z]{3,}ed$/.test(l)&&!['need','feed','speed','bed','red'].includes(l)){const b=stemFix(l.slice(0,-2));lo.push(ing(b),s3(b))}
+ else if(/^[a-z]{3,}ing$/.test(l)&&!['going','being','thing','morning','evening','building','nothing','something','anything','during','king','ring','spring'].includes(l)){const b=stemFix(l.slice(0,-3));lo.push(b+'ed',s3(b))}
+ else if(prev&&(MODAL.has(prev)||['i','you','we','they','usually','often','sometimes','never','always'].includes(prev))&&/^[a-z]{2,}$/.test(l)&&!SW[l]&&!['be','have','not','the','a'].includes(l))lo.push(s3(l),ing(l));
+ else if(/^[a-z]{3,}[^su']s$/.test(l)&&!NOM.has(l))lo.push(l.slice(0,-1));
+ return {hi:[...new Set(hi)].map(x=>capLike(w,x)),lo:[...new Set(lo)].map(x=>capLike(w,x))};}
+function distract(ans,pool){
+ const ok=new Set(accepted(ans)),base=variants(ans[0])[0],tk=base.split(' '),hi=[],lo=[];
+ tk.forEach((t,i)=>{const m=t.match(/^([^A-Za-z']*)([A-Za-z']+)([^A-Za-z']*)$/);if(!m)return;
+  const prev=i?(tk[i-1].match(/[A-Za-z']+/)||[''])[0].toLowerCase():'';const r=morph(m[2],prev);
+  r.hi.forEach(x=>{const a=tk.slice();a[i]=m[1]+x+m[3];hi.push({s:a.join(' '),i})});
+  r.lo.forEach(x=>{const a=tk.slice();a[i]=m[1]+x+m[3];lo.push({s:a.join(' '),i})})});
+ const seen=new Set(ok),pick=[],used=new Set();
+ const take=(list,distinct)=>shuffle(list).forEach(c=>{const k=norm(c.s);if(pick.length<3&&!seen.has(k)&&(!distinct||!used.has(c.i))){pick.push(c.s);seen.add(k);used.add(c.i)}});
+ take(hi,1);take(lo,1);take(hi,0);take(lo,0);
+ if(pick.length<3)shuffle(pool).forEach(x=>{const v=variants(x.a[0])[0],k=norm(v);if(pick.length<3&&!seen.has(k)){pick.push(v);seen.add(k)}});
+ return pick;}
+
 /* ---------- screens ---------- */
 const CREDIT=`<div class="credit"><div>🤲 نسألكم الدعاء</div><div>فكرة وتنفيذ: <b>Mr. Mohamed Abdel Atty</b></div><div dir="ltr">📞 T. 01145282056</div></div>`;
 function keep(){const n=$('#nm');if(n)S.name=n.value}
@@ -118,13 +148,14 @@ function home(){
  <input type="number" min="0" max="${maxOf(c.g,t)}" value="${c.n[t]}" id="n-${t}" oninput="document.getElementById('row-${t}').classList.toggle('off',!(+this.value>0))"></div>`).join('')}
  <label><input type="checkbox" id="shuf" ${c.shuf?'checked':''}> ترتيب عشوائي للأسئلة والاختيارات</label>
  <label><input type="checkbox" id="fb" ${c.fb?'checked':''}> إظهار الإجابة الصحيحة بعد كل سؤال</label>
+ <label><input type="checkbox" id="rmc" ${c.rmc!==0?'checked':''}> أسئلة إعادة الكتابة اختيار من متعدد (بدل الكتابة)</label>
  <button class="btn big" style="width:100%;margin-top:14px" onclick="studentGo()">🚀 يلا نبدأ</button>${SHEET_URL?'<p class="privacy">بعد ما تخلص، اسمك وصفك ودرجتك بيتبعتوا للمستر.</p>':''}</div>${CREDIT}`;
 }
 function setG(g){S.cfg=defCfg(g);home()}
 function readCfg(){
  const g=S.cfg.g,n={c:0,f:0,r:0};
  typesOf(g).forEach(t=>{n[t]=Math.max(0,Math.min(maxOf(g,t),+$('#n-'+t).value||0))});
- return {g,min:Math.max(1,Math.min(120,+$('#min').value||10)),n,shuf:$('#shuf').checked?1:0,fb:$('#fb').checked?1:0};
+ return {g,min:Math.max(1,Math.min(120,+$('#min').value||10)),n,shuf:$('#shuf').checked?1:0,fb:$('#fb').checked?1:0,rmc:$('#rmc').checked?1:0};
 }
 function studentGo(){
  const name=$('#nm').value.trim();if(!name){toast('اكتب اسمك أولاً');return}
@@ -140,6 +171,7 @@ function startGame(){
   const pool=c.shuf?shuffle(BANK[c.g][t]):BANK[c.g][t].slice();
   pool.slice(0,n).forEach(x=>{
    if(t=='c'){let o=x.o.map((txt,i)=>({txt,ok:i==x.a}));if(c.shuf)o=shuffle(o);qs.push({t,q:x.q,o})}
+   else if(t=='r'&&c.rmc!==0){const right=variants(x.a[0])[0];let o=[{txt:right,ok:true}].concat(distract(x.a,BANK[c.g].r).map(txt=>({txt,ok:false})));o=shuffle(o);qs.push({t,q:x.q,o,mc:1})}
    else qs.push({t,q:x.q,ans:x.a})
   });
  });
@@ -151,12 +183,12 @@ function showQ(){
  if(S.i>=S.qs.length){finish(false);return}
  const q=S.qs[S.i],T=TYPES[q.t],pct=Math.round(S.i/S.qs.length*100);
  let body='';
- if(q.t=='c')body=`<div class="opts">${q.o.map((o,i)=>`<button onclick="pick(${i})" id="o${i}"><b>${'abcd'[i]}.</b>${esc(o.txt)}</button>`).join('')}</div>`;
+ if(q.t=='c'||q.mc)body=`<div class="opts">${q.o.map((o,i)=>`<button onclick="pick(${i})" id="o${i}"><b>${'abcd'[i]}.</b>${esc(o.txt)}</button>`).join('')}</div>`;
  else body=`<input class="ans" type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.t=='r'?'اكتب الجملة كاملة...':'اكتب الإجابة...'}" onkeydown="if(event.key=='Enter')submitTxt()">
   <div class="grid g2" style="margin-top:10px"><button class="btn" id="ok" onclick="submitTxt()">تأكيد ✔️</button><button class="btn sec" onclick="skip()">تخطي ⏭</button></div>`;
  app.innerHTML=`<div class="top"><span class="pill" id="tm">⏱ ${fmt(S.left)}</span><span class="pill">⭐ ${S.score}</span><span class="pill">🔥 ${S.streak}</span><span class="pill">${S.i+1}/${S.qs.length}</span></div>
  <div class="bar"><i style="width:${pct}%"></i></div>
- <div class="card"><span class="tag">${T.ic} ${T.ar}</span><div class="ins">${T.en}</div>
+ <div class="card"><span class="tag">${T.ic} ${T.ar}</span><div class="ins">${q.mc?'Choose the sentence that gives the same meaning.':T.en}</div>
  <div class="q">${esc(q.q).replace(/____/g,'<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>')}</div>${body}<div id="fbx"></div></div>`;
  S.answered=false;const a=$('#ans');if(a)a.focus();
 }
@@ -184,7 +216,7 @@ function finish(timeout){
  if(S.done)return;S.done=true;clearInterval(S.tm);
  const tot=S.qs.length,ok=S.log.filter(x=>x.ok).length,pct=Math.round(ok/tot*100),used=Math.round((Date.now()-S.t0)/1000);
  const wrong=S.log.filter(x=>!x.ok);
- const unans=S.qs.slice(S.log.length).map(q=>({t:q.t,q:q.q,user:'(لم يُجب)',ok:false,model:q.t=='c'?q.o.find(o=>o.ok).txt:variants(q.ans[0])[0]}));
+ const unans=S.qs.slice(S.log.length).map(q=>({t:q.t,q:q.q,user:'(لم يُجب)',ok:false,model:q.o?q.o.find(o=>o.ok).txt:variants(q.ans[0])[0]}));
  const rev=wrong.concat(unans);
  const stars=pct>=90?'⭐⭐⭐':pct>=70?'⭐⭐':pct>=50?'⭐':'💪';
  const msg=pct>=90?'ممتاز! أنت نجم 🌟':pct>=70?'جميل جداً! كمل 👏':pct>=50?'كويس، راجع الأخطاء 👍':'حاول تاني، هتتحسن 💪';
