@@ -6,7 +6,7 @@
 <title>تحدي الإنجليزي</title>
 <meta name="claude:search" content="An Arabic-interface English vocabulary and grammar challenge game for Egyptian preparatory students, grades 1 to 3. Players answer timed multiple-choice questions with three lives, combo multipliers, level-ups, boss questions and power-ups like 50:50, extra time and skip, then review mistakes. Arcade-style quiz game on a deep navy board with yellow and teal accents.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Cinzel:wght@600;700&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#14213d;--navy2:#1d2f55;--gold:#fca311;--teal:#2ec4b6;--red:#e63946;--ok:#2bb673;--paper:#f6f4ee;--ink:#14213d;--mut:#8a94ab}
 *{box-sizing:border-box;min-width:0}
@@ -95,6 +95,8 @@ input[type=text]{width:100%;font:inherit;font-size:17px;padding:12px 14px;border
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .row2 button{background:var(--navy);color:#fff;font-weight:800;padding:12px}
 .row2 button.alt{background:#e7ebf3;color:var(--ink)}
+.cert{margin-top:16px;text-align:center}.cert h2{color:var(--navy)}.cert img{width:100%;height:auto;border-radius:12px;box-shadow:0 6px 18px rgba(20,33,61,.25);background:#fbf7ec;min-height:120px}
+.row2 a.dl{background:var(--gold);color:var(--navy)}
 .row2 a{display:flex;align-items:center;justify-content:center;border-radius:16px;min-height:44px;background:#25d366;color:#fff;font-weight:800;text-decoration:none}
 </style>
 
@@ -163,7 +165,8 @@ const LOGO=`<svg viewBox="0 0 260 120" aria-hidden="true"><circle cx="130" cy="6
 function home(){
  clearInterval(G&&G.tm);
  app.innerHTML=`<div class="logo">${LOGO}<h1>تحدي الإنجليزي</h1><p>كلمات وقواعد… قد التحدي؟ 🔥</p></div>
- <div class="panel"><label for="nm">اسمك</label><input type="text" id="nm" value="${esc(S.name)}" placeholder="اكتب اسمك" autocomplete="off">
+ <div class="panel"><label for="nm">اسمك بالإنجليزي</label><input type="text" id="nm" value="${esc(S.name)}" placeholder="Your name in English" autocomplete="off" dir="ltr" spellcheck="false">
+ <p id="ne" style="color:#c0262f;margin:6px 0 0;font-size:15px;min-height:1.4em" role="alert"></p>
  <label>الصف</label><div class="seg" id="sg">${[1,2,3].map(g=>`<button data-g="${g}" class="${S.g==g?'on':''}">${GR[g].replace('الإعدادي','')}</button>`).join('')}</div>
  <label>نوع التحدي</label><div class="seg" id="sm">${[['words','🔤 كلمات'],['grammar','📐 قواعد'],['mix','⚡ مختلط']].map(([k,t])=>`<button data-m="${k}" class="${S.mode==k?'on':''}">${t}</button>`).join('')}</div>
  <button class="go" id="go">🚀 ابدأ التحدي</button>
@@ -171,7 +174,9 @@ function home(){
  ${SHEET_URL?'<p style="font-size:13px;color:#6b7590;margin:12px 0 0;text-align:center">بعد ما تخلص، اسمك وصفك ونتيجتك بيتبعتوا للمستر.</p>':''}</div>${CREDIT}`;
  $('#sg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.g=+b.dataset.g;[...$('#sg').children].forEach(x=>x.classList.toggle('on',x===b))};
  $('#sm').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;[...$('#sm').children].forEach(x=>x.classList.toggle('on',x===b))};
- $('#go').onclick=()=>{const n=$('#nm').value.trim();if(!n){$('#nm').focus();$('#nm').classList.add('shake');setTimeout(()=>$('#nm').classList.remove('shake'),400);toast('اكتب اسمك الأول ✍️');return}S.name=n;try{localStorage.setItem('ech-last',JSON.stringify({name:S.name,g:S.g,mode:S.mode}))}catch(e){}start()};
+ $('#go').onclick=()=>{const n=$('#nm').value.trim().replace(/\s+/g,' ');
+  if(!/^[A-Za-z][A-Za-z .'-]*[A-Za-z]$/.test(n)){$('#nm').focus();$('#nm').classList.add('shake');setTimeout(()=>$('#nm').classList.remove('shake'),400);$('#ne').textContent=n?'اكتب اسمك بحروف إنجليزي بس، زي: Ahmed Ali':'اكتب اسمك بالإنجليزي الأول ✍️';return}
+  S.name=n.split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');try{localStorage.setItem('ech-last',JSON.stringify({name:S.name,g:S.g,mode:S.mode}))}catch(e){}start()};
 }
 
 
@@ -187,6 +192,44 @@ function lock(){
  f.onsubmit=async e=>{e.preventDefault();const v=pw.value.trim().toLowerCase();if(!v)return;
   if(await sha(v)===PASS_HASH){try{localStorage.setItem('ech-key',PASS_HASH)}catch(e){}sfx.ok();home()}
   else{sfx.no();$('#pe').textContent='كلمة السر غلط، جرّب تاني';pw.select();f.classList.add('shake');setTimeout(()=>f.classList.remove('shake'),400)}};
+}
+
+
+/* ---------- certificate ---------- */
+const GE={1:'Prep 1',2:'Prep 2',3:'Prep 3'},ME={words:'Vocabulary',grammar:'Grammar',mix:'Vocabulary & Grammar'};
+function star(x,cx,cy,r,col){x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;x.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a))}x.closePath();x.fillStyle=col;x.fill()}
+function poly(x,pts,col){x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fillStyle=col;x.fill()}
+function block(x,X,Y,s,col,txt,tc){x.fillStyle=col;x.beginPath();x.roundRect(X,Y,s,s,14);x.fill();x.fillStyle=tc;x.font='800 '+(s*.5)+'px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,X+s/2,Y+s/2+2)}
+function fitFont(x,txt,font,max,size){let s=size;do{x.font=font.replace('#',s)}while(x.measureText(txt).width>max&&(s-=4)>30);return s}
+async function makeCert(d){
+ try{await Promise.all(['120px "Great Vibes"','700 90px Cinzel','700 40px "Baloo Bhaijaan 2"'].map(f=>document.fonts.load(f)))}catch(e){}
+ const W=1600,H=1131,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.fillStyle='#fbf7ec';x.fillRect(0,0,W,H);
+ poly(x,[[0,0],[360,0],[0,360]],'#14213d');poly(x,[[0,0],[230,0],[0,230]],'#2ec4b6');poly(x,[[0,0],[110,0],[0,110]],'#fca311');
+ poly(x,[[W,H],[W-360,H],[W,H-360]],'#14213d');poly(x,[[W,H],[W-230,H],[W,H-230]],'#2ec4b6');poly(x,[[W,H],[W-110,H],[W,H-110]],'#fca311');
+ poly(x,[[W,0],[W-200,0],[W,200]],'#fca311');poly(x,[[0,H],[200,H],[0,H-200]],'#fca311');
+ x.strokeStyle='#14213d';x.lineWidth=6;x.strokeRect(70,70,W-140,H-140);x.strokeStyle='#fca311';x.lineWidth=2;x.strokeRect(88,88,W-176,H-176);
+ [[300,170,14,'#fca311'],[1290,180,18,'#2ec4b6'],[230,560,10,'#2ec4b6'],[1380,520,12,'#fca311'],[1180,120,8,'#e63946'],[150,640,9,'#e63946']].forEach(s=>star(x,...s));
+ block(x,170,800,90,'#2ec4b6','A','#14213d');block(x,270,840,70,'#e63946','B','#fff');block(x,205,722,70,'#fca311','C','#14213d');
+ x.save();x.translate(1340,740);x.rotate(-.12);x.fillStyle='#14213d';x.beginPath();x.roundRect(-70,-20,150,110,10);x.fill();x.fillStyle='#fff';x.fillRect(-58,-8,62,86);x.fillRect(8,-8,62,86);x.fillStyle='#2ec4b6';[0,14,28,42].forEach(o=>{x.fillRect(-50,6+o,46,5);x.fillRect(16,6+o,46,5)});x.restore();
+ const C=W/2;x.textAlign='center';x.textBaseline='alphabetic';
+ x.fillStyle='#14213d';x.font='700 96px Cinzel';x.fillText('CERTIFICATE',C,225);
+ x.fillStyle='#c47d00';x.font='600 40px Cinzel';try{x.letterSpacing='10px'}catch(e){}x.fillText('OF EXCELLENCE',C,285);try{x.letterSpacing='0px'}catch(e){}
+ x.fillStyle='#0c6b62';x.font='700 40px "Baloo Bhaijaan 2", Tahoma';x.direction='rtl';x.fillText('شهادة تفوق',C,345);x.direction='ltr';
+ x.fillStyle='#4a5470';x.font='italic 32px Georgia, serif';x.fillText('This certificate is proudly presented to',C,425);
+ x.fillStyle='#14213d';fitFont(x,d.name,'#px "Great Vibes", cursive',1050,130);x.fillText(d.name,C,555);
+ x.strokeStyle='#fca311';x.lineWidth=4;x.beginPath();x.moveTo(C-450,585);x.lineTo(C+450,585);x.stroke();
+ x.fillStyle='#4a5470';x.font='32px Georgia, serif';x.fillText('for achieving a perfect score of '+d.right+'/'+d.total+' in the',C,650);
+ x.fillStyle='#14213d';x.font='700 36px Georgia, serif';x.fillText('English Challenge — '+d.mode+' · '+d.grade,C,702);
+ x.fillStyle='#0c6b62';x.font='700 32px "Baloo Bhaijaan 2", Tahoma';x.direction='rtl';x.fillText('لحصوله على الدرجة النهائية في تحدي الإنجليزي',C,758);x.direction='ltr';
+ const sy=905;x.fillStyle='#e63946';poly(x,[[C-55,sy+40],[C-90,sy+150],[C-55,sy+125],[C-30,sy+160],[C-10,sy+50]],'#e63946');poly(x,[[C+55,sy+40],[C+90,sy+150],[C+55,sy+125],[C+30,sy+160],[C+10,sy+50]],'#e63946');
+ x.beginPath();x.arc(C,sy,92,0,7);x.fillStyle='#fca311';x.fill();x.beginPath();x.arc(C,sy,74,0,7);x.fillStyle='#14213d';x.fill();
+ star(x,C,sy-20,30,'#fca311');x.fillStyle='#fca311';x.font='800 34px Arial';x.fillText('100%',C,sy+40);
+ x.strokeStyle='#14213d';x.lineWidth=2;x.beginPath();x.moveTo(330,965);x.lineTo(620,965);x.moveTo(980,965);x.lineTo(1270,965);x.stroke();
+ x.fillStyle='#14213d';x.font='600 30px Georgia, serif';x.fillText(d.date,475,950);fitFont(x,'Mr. Mohamed Abdel Atty','#px "Great Vibes", cursive',300,54);x.fillText('Mr. Mohamed Abdel Atty',1125,952);
+ x.fillStyle='#6b7590';x.font='24px Georgia, serif';x.fillText('Date',475,1000);x.fillText('English Teacher',1125,1000);
+ x.fillStyle='#8a94ab';x.font='20px Arial';x.textAlign='left';x.fillText('Points: '+d.points+'  ·  Level '+d.lvl+'  ·  No. '+d.no,330,1032);x.textAlign='center';
+ return c;
 }
 
 /* ---------- build questions ---------- */
@@ -258,6 +301,7 @@ function answer(i){
 }
 function end(){
  clearInterval(G.tm);
+ const perfect=G.wrong===0&&G.right>=G.total&&G.total>0;
  const ans=G.right+G.wrong,pct=ans?Math.round(G.right/ans*100):0,used=(Date.now()-G.t0)/1000;
  const rank=G.score>=15000?['🏆','أسطورة الإنجليزي']:G.score>=9000?['🥇','بطل']:G.score>=4500?['🥈','نجم صاعد']:G.score>=1500?['🥉','محارب']:['💪','لسه بتسخن'];
  const badges=[];if(G.best>=5)badges.push('🔥 كومبو '+G.best);if(G.lvl>=3)badges.push('⬆️ وصل المستوى '+G.lvl);if(G.lives>0&&G.i>=G.total)badges.push('🛡️ خلّص كل الأسئلة');if(G.wrong===0&&ans>0)badges.push('💯 من غير غلط');
@@ -267,12 +311,19 @@ function end(){
  <div class="badges">${badges.map(b=>`<span>${b}</span>`).join('')}</div>
  <div class="stats"><div><b>${G.right}/${ans}</b>إجابات صح</div><div><b>${pct}%</b>الدقة</div><div><b>${G.best}</b>أعلى كومبو</div><div><b>${G.lvl}</b>المستوى</div></div>
  ${SHEET_URL?'<div class="send" id="ss">⏳ جاري إرسال النتيجة للمستر...</div>':''}
+ ${perfect?`<div class="cert" id="cert"><h2>🎓 مبروك! دي شهادتك</h2><img id="cimg" alt="شهادة تفوق باسم ${esc(S.name)}"><div class="row2"><a class="dl" id="cdl" download="Certificate-${esc(S.name.replace(/[^A-Za-z]+/g,'-'))}.png" href="#">⬇️ نزّل الشهادة</a><button class="alt" id="csh">📤 شارك الشهادة</button></div></div>`:''}
  <div class="row2"><button id="again">🔄 العب تاني</button><button class="alt" id="hm">🏠 الرئيسية</button></div>
  <div class="row2"><button class="alt" id="cp">📋 نسخ النتيجة</button><a href="https://wa.me/?text=${encodeURIComponent(share)}" target="_blank" rel="noopener">واتساب</a></div></div>
  ${G.log.length?`<div class="panel"><h2>📝 راجع أخطاءك (${G.log.length})</h2>${G.log.map(x=>`<div class="rev"><div>${esc(x.q)}</div><small>✗ ${esc(x.user)}</small><em>✓ ${esc(x.model)}</em></div>`).join('')}</div>`:''}${CREDIT}`;
  $('#again').onclick=start;$('#hm').onclick=home;
  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(share);toast('اتنسخت ✅')}catch(e){toast('مقدرناش ننسخ')}};
- if(G.score>=4500)confetti(80);
+ if(G.score>=4500||perfect)confetti(perfect?140:80);
+ if(perfect){const dd=new Date(),no=(Date.now().toString(36)+Math.random().toString(36).slice(2,5)).toUpperCase().slice(-7);
+  makeCert({name:S.name,right:G.right,total:G.total,mode:ME[S.mode],grade:GE[S.g],points:G.score,lvl:G.lvl,no,date:String(dd.getDate()).padStart(2,'0')+'/'+String(dd.getMonth()+1).padStart(2,'0')+'/'+dd.getFullYear()}).then(cv=>{
+   const url=cv.toDataURL('image/png');$('#cimg').src=url;$('#cdl').href=url;
+   $('#csh').onclick=()=>cv.toBlob(async b=>{const f=new File([b],$('#cdl').getAttribute('download'),{type:'image/png'});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'شهادة تفوق'});return}}catch(e){}
+    toast('نزّل الشهادة وابعتها واتساب ⬇️')})})}
  if(SHEET_URL&&!G.sent){G.sent=true;const el=$('#ss');
   fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({name:S.name,grade:'تحدي '+(S.mode=='words'?'كلمات':S.mode=='grammar'?'قواعد':'مختلط')+' - '+GR[S.g],score:G.right,total:ans,pct,points:G.score,used:fmt(used),limit:'المستوى '+G.lvl,timeout:G.lives<=0,wrong:G.wrong})})
   .then(()=>{if(el){el.textContent='✅ نتيجتك اتبعتت للمستر';el.classList.add('ok')}}).catch(()=>{if(el)el.textContent='⚠️ مقدرناش نبعت النتيجة — ابعتها واتساب'})}
