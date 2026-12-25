@@ -73,6 +73,14 @@ input[type=text]{width:100%;font:inherit;font-size:17px;padding:12px 14px;border
 .pw button:disabled{opacity:.35;cursor:not-allowed}
 .toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--gold);color:var(--navy);font-weight:800;font-size:20px;padding:10px 22px;border-radius:999px;z-index:30;animation:pop .9s ease forwards;pointer-events:none;white-space:nowrap}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}20%{opacity:1;transform:translate(-50%,0) scale(1.05)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
+.fbk{margin-top:12px;border-radius:16px;padding:12px 14px;font-weight:800;font-size:21px;text-align:center;animation:pop2 .35s ease}
+.fbk.ok{background:#dff7ea;color:#14532d}.fbk.no{background:#fff1e6;color:#9a3412}.fbk.warn{background:#fde2e4;color:#9f1239}
+.fbk small{display:block;font-size:16px;font-weight:600;margin-top:4px}.fbk small span{direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI",Arial,sans-serif}
+@keyframes pop2{0%{transform:scale(.7);opacity:0}70%{transform:scale(1.05);opacity:1}100%{transform:scale(1)}}
+.spark{position:fixed;font-size:24px;pointer-events:none;z-index:25;animation:spk .9s ease-out forwards}
+@keyframes spk{to{transform:translate(var(--dx),var(--dy)) scale(.3) rotate(200deg);opacity:0}}
+.hearts.hit{animation:hb .6s}@keyframes hb{20%{transform:scale(1.3)}40%{transform:translateX(-6px)}60%{transform:translateX(6px)}100%{transform:none}}
+.opts button.ok{animation:okp .45s}@keyframes okp{50%{transform:scale(1.04)}}
 .shake{animation:sh .35s}
 @keyframes sh{25%{transform:translateX(8px)}50%{transform:translateX(-8px)}75%{transform:translateX(4px)}}
 .cf{position:fixed;top:-12px;width:10px;height:14px;z-index:20;animation:fall 2.4s linear forwards}
@@ -151,7 +159,13 @@ function distract(ans,pool){
 
 /* ---------- sound ---------- */
 let ac;function tone(f1,f2,d,type){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.connect(g);g.connect(ac.destination);g.gain.value=.07;o.frequency.setValueAtTime(f1,ac.currentTime);o.frequency.linearRampToValueAtTime(f2,ac.currentTime+d);g.gain.linearRampToValueAtTime(0,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
-const sfx={ok:()=>tone(660,990,.18),no:()=>tone(220,120,.3,'square'),lvl:()=>{tone(523,784,.15);setTimeout(()=>tone(784,1046,.2),150)},boss:()=>tone(150,300,.4,'sawtooth'),tick:()=>tone(900,900,.05)};
+const sfx={ok:()=>{tone(523,523,.09);setTimeout(()=>tone(659,659,.09),80);setTimeout(()=>tone(784,1046,.18),160)},fan:()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,f,.14,'triangle'),i*110))},no:()=>tone(220,120,.3,'square'),lvl:()=>{tone(523,784,.15);setTimeout(()=>tone(784,1046,.2),150)},boss:()=>tone(150,300,.4,'sawtooth'),tick:()=>tone(900,900,.05)};
+const MSG_OK=['ممتاز! 🌟','عاش يا بطل! 💪','برافو عليك! 👏','إجابة جامدة! 🔥','أيوه كده! 🚀','إجابة مثالية! 🎉','أسطورة! 🏆','نجم! ⭐','إنت فاهمها صح! 🧠','كمّل كده! 💥'];
+const MSG_NO=['ولا يهمك، الجاية بتاعتك 💪','قربت جدًا! ركّز في اللي جاي 👀','مفيش مشكلة، اتعلم وكمّل 📚','إنت قدها، جرّب الجاية! ✨','عادي، الأبطال بيتعلموا من الغلط 🦁'];
+const MSG_TO=['الوقت خلص ⏰ أسرع شوية!','الوقت جري! ⏰ الجاية أسرع'];
+const COMBO={3:'🔥 3 ورا بعض! نار!',5:'⚡ 5 متتالية! مش هتتوقف!',8:'🌪️ 8 متتالية! إعصار!',10:'👑 10 متتالية! أسطورة!',15:'🚀 15 متتالية! خارق!',20:'💎 20 متتالية! مستحيل!',25:'🏆 25 متتالية! بطل العالم!'};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function sparks(el){const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;for(let i=0;i<12;i++){const d=document.createElement('i');d.className='spark';d.textContent=pick(['⭐','✨','🌟','💛']);d.style.left=cx+'px';d.style.top=cy+'px';const a=Math.random()*6.28,dist=60+Math.random()*90;d.style.setProperty('--dx',Math.cos(a)*dist+'px');d.style.setProperty('--dy',Math.sin(a)*dist-30+'px');document.body.appendChild(d);setTimeout(()=>d.remove(),950)}}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),950)}
 function confetti(n){const cs=['#fca311','#2ec4b6','#e63946','#ffffff','#2bb673'];for(let i=0;i<(n||60);i++){const d=document.createElement('i');d.className='cf';d.style.left=Math.random()*100+'vw';d.style.background=cs[i%5];d.style.animationDelay=Math.random()*.7+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),3300)}}
 function fmt(s){s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
@@ -170,7 +184,7 @@ function home(){
  <label>الصف</label><div class="seg" id="sg">${[1,2,3].map(g=>`<button data-g="${g}" class="${S.g==g?'on':''}">${GR[g].replace('الإعدادي','')}</button>`).join('')}</div>
  <label>نوع التحدي</label><div class="seg" id="sm">${[['words','🔤 كلمات'],['grammar','📐 قواعد'],['mix','⚡ مختلط']].map(([k,t])=>`<button data-m="${k}" class="${S.mode==k?'on':''}">${t}</button>`).join('')}</div>
  <button class="go" id="go">🚀 ابدأ التحدي</button>
- <div class="rules"><div><b>❤️❤️❤️ 3 أرواح</b>كل غلطة أو انتهاء وقت بروح</div><div><b>🔥 كومبو</b>إجابات صح ورا بعض = نقاط مضاعفة</div><div><b>⬆️ مستويات</b>كل 5 صح مستوى جديد ووقت أقل</div><div><b>👑 سؤال الزعيم</b>كل 8 أسئلة: نقاط ×3</div><div><b>🧰 مساعدات</b>50:50 و +10 ثواني وتخطي</div></div>
+ <div class="rules"><div><b>❤️❤️❤️ 3 قلوب</b>كل غلطة أو انتهاء وقت بقلب</div><div><b>🔥 كومبو</b>إجابات صح ورا بعض = نقاط مضاعفة</div><div><b>⬆️ مستويات</b>كل 5 صح مستوى جديد ووقت أقل</div><div><b>👑 سؤال الزعيم</b>كل 8 أسئلة: نقاط ×3</div><div><b>🧰 مساعدات</b>50:50 و +10 ثواني وتخطي</div></div>
  ${SHEET_URL?'<p style="font-size:13px;color:#6b7590;margin:12px 0 0;text-align:center">بعد ما تخلص، اسمك وصفك ونتيجتك بيتبعتوا للمستر.</p>':''}</div>${CREDIT}`;
  $('#sg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.g=+b.dataset.g;[...$('#sg').children].forEach(x=>x.classList.toggle('on',x===b))};
  $('#sm').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;[...$('#sm').children].forEach(x=>x.classList.toggle('on',x===b))};
@@ -201,34 +215,44 @@ function star(x,cx,cy,r,col){x.beginPath();for(let i=0;i<10;i++){const a=-Math.P
 function poly(x,pts,col){x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fillStyle=col;x.fill()}
 function block(x,X,Y,s,col,txt,tc){x.fillStyle=col;x.beginPath();x.roundRect(X,Y,s,s,14);x.fill();x.fillStyle=tc;x.font='800 '+(s*.5)+'px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,X+s/2,Y+s/2+2)}
 function fitFont(x,txt,font,max,size){let s=size;do{x.font=font.replace('#',s)}while(x.measureText(txt).width>max&&(s-=4)>30);return s}
+function leaf(x,cx,cy,ang,len,col){x.save();x.translate(cx,cy);x.rotate(ang);x.beginPath();x.ellipse(0,0,len,len*.38,0,0,7);x.fillStyle=col;x.fill();x.restore()}
+function wreath(x,cx,cy,R){for(const side of [-1,1]){for(let k=0;k<9;k++){const a=Math.PI/2+side*(0.35+k*0.27),px=cx+R*Math.cos(a),py=cy+R*Math.sin(a),t=a+side*Math.PI/2;leaf(x,px,py,t-side*.55,22,k%2?'#2a9d8f':'#2ec4b6');leaf(x,px,py,t+side*.35,18,'#21867a')}}}
+function corner(x,X,Y,sx,sy){x.save();x.translate(X,Y);x.scale(sx,sy);x.fillStyle='#d4a017';x.beginPath();x.moveTo(0,0);x.lineTo(120,0);x.lineTo(120,10);x.lineTo(10,10);x.lineTo(10,120);x.lineTo(0,120);x.closePath();x.fill();
+ x.beginPath();x.moveTo(26,26);x.lineTo(46,16);x.lineTo(66,26);x.lineTo(46,36);x.closePath();x.fill();x.beginPath();x.moveTo(26,26);x.lineTo(16,46);x.lineTo(26,66);x.lineTo(36,46);x.closePath();x.fill();
+ x.beginPath();x.arc(26,26,8,0,7);x.fillStyle='#14213d';x.fill();[[84,22],[100,22],[22,84],[22,100]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,3.5,0,7);x.fillStyle='#d4a017';x.fill()});x.restore()}
 async function makeCert(d){
  try{await Promise.all(['120px "Great Vibes"','700 90px Cinzel','700 40px "Baloo Bhaijaan 2"'].map(f=>document.fonts.load(f)))}catch(e){}
- const W=1600,H=1131,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
- x.fillStyle='#fbf7ec';x.fillRect(0,0,W,H);
- poly(x,[[0,0],[360,0],[0,360]],'#14213d');poly(x,[[0,0],[230,0],[0,230]],'#2ec4b6');poly(x,[[0,0],[110,0],[0,110]],'#fca311');
- poly(x,[[W,H],[W-360,H],[W,H-360]],'#14213d');poly(x,[[W,H],[W-230,H],[W,H-230]],'#2ec4b6');poly(x,[[W,H],[W-110,H],[W,H-110]],'#fca311');
- poly(x,[[W,0],[W-200,0],[W,200]],'#fca311');poly(x,[[0,H],[200,H],[0,H-200]],'#fca311');
- x.strokeStyle='#14213d';x.lineWidth=6;x.strokeRect(70,70,W-140,H-140);x.strokeStyle='#fca311';x.lineWidth=2;x.strokeRect(88,88,W-176,H-176);
- [[300,170,14,'#fca311'],[1290,180,18,'#2ec4b6'],[230,560,10,'#2ec4b6'],[1380,520,12,'#fca311'],[1180,120,8,'#e63946'],[150,640,9,'#e63946']].forEach(s=>star(x,...s));
- block(x,170,800,90,'#2ec4b6','A','#14213d');block(x,270,840,70,'#e63946','B','#fff');block(x,205,722,70,'#fca311','C','#14213d');
- x.save();x.translate(1340,740);x.rotate(-.12);x.fillStyle='#14213d';x.beginPath();x.roundRect(-70,-20,150,110,10);x.fill();x.fillStyle='#fff';x.fillRect(-58,-8,62,86);x.fillRect(8,-8,62,86);x.fillStyle='#2ec4b6';[0,14,28,42].forEach(o=>{x.fillRect(-50,6+o,46,5);x.fillRect(16,6+o,46,5)});x.restore();
- const C=W/2;x.textAlign='center';x.textBaseline='alphabetic';
- x.fillStyle='#14213d';x.font='700 96px Cinzel';x.fillText('CERTIFICATE',C,225);
- x.fillStyle='#c47d00';x.font='600 40px Cinzel';try{x.letterSpacing='10px'}catch(e){}x.fillText('OF EXCELLENCE',C,285);try{x.letterSpacing='0px'}catch(e){}
- x.fillStyle='#0c6b62';x.font='700 40px "Baloo Bhaijaan 2", Tahoma';x.direction='rtl';x.fillText('شهادة تفوق',C,345);x.direction='ltr';
- x.fillStyle='#4a5470';x.font='italic 32px Georgia, serif';x.fillText('This certificate is proudly presented to',C,425);
- x.fillStyle='#14213d';fitFont(x,d.name,'#px "Great Vibes", cursive',1050,130);x.fillText(d.name,C,555);
- x.strokeStyle='#fca311';x.lineWidth=4;x.beginPath();x.moveTo(C-450,585);x.lineTo(C+450,585);x.stroke();
- x.fillStyle='#4a5470';x.font='32px Georgia, serif';x.fillText('for achieving a perfect score of '+d.right+'/'+d.total+' in the',C,650);
- x.fillStyle='#14213d';x.font='700 36px Georgia, serif';x.fillText('English Challenge — '+d.mode+' · '+d.grade,C,702);
- x.fillStyle='#0c6b62';x.font='700 32px "Baloo Bhaijaan 2", Tahoma';x.direction='rtl';x.fillText('لحصوله على الدرجة النهائية في تحدي الإنجليزي',C,758);x.direction='ltr';
- const sy=905;x.fillStyle='#e63946';poly(x,[[C-55,sy+40],[C-90,sy+150],[C-55,sy+125],[C-30,sy+160],[C-10,sy+50]],'#e63946');poly(x,[[C+55,sy+40],[C+90,sy+150],[C+55,sy+125],[C+30,sy+160],[C+10,sy+50]],'#e63946');
- x.beginPath();x.arc(C,sy,92,0,7);x.fillStyle='#fca311';x.fill();x.beginPath();x.arc(C,sy,74,0,7);x.fillStyle='#14213d';x.fill();
- star(x,C,sy-20,30,'#fca311');x.fillStyle='#fca311';x.font='800 34px Arial';x.fillText('100%',C,sy+40);
- x.strokeStyle='#14213d';x.lineWidth=2;x.beginPath();x.moveTo(330,965);x.lineTo(620,965);x.moveTo(980,965);x.lineTo(1270,965);x.stroke();
- x.fillStyle='#14213d';x.font='600 30px Georgia, serif';x.fillText(d.date,475,950);fitFont(x,'Mr. Mohamed Abdel Atty','#px "Great Vibes", cursive',300,54);x.fillText('Mr. Mohamed Abdel Atty',1125,952);
- x.fillStyle='#6b7590';x.font='24px Georgia, serif';x.fillText('Date',475,1000);x.fillText('English Teacher',1125,1000);
- x.fillStyle='#8a94ab';x.font='20px Arial';x.textAlign='left';x.fillText('Points: '+d.points+'  ·  Level '+d.lvl+'  ·  No. '+d.no,330,1032);x.textAlign='center';
+ const W=1600,H=1131,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),C=W/2;
+ x.fillStyle='#14213d';x.fillRect(0,0,W,H);
+ x.fillStyle='#1b2b4f';for(let i=-H;i<W;i+=46){x.beginPath();x.moveTo(i,0);x.lineTo(i+H,H);x.lineTo(i+H+14,H);x.lineTo(i+14,0);x.closePath();x.fill()}
+ x.fillStyle='#fbf7ec';x.beginPath();x.roundRect(46,46,W-92,H-92,26);x.fill();
+ x.strokeStyle='#d4a017';x.lineWidth=4;x.strokeRect(76,76,W-152,H-152);x.lineWidth=1.5;x.strokeRect(88,88,W-176,H-176);
+ corner(x,96,96,1,1);corner(x,W-96,96,-1,1);corner(x,96,H-96,1,-1);corner(x,W-96,H-96,-1,-1);
+ x.globalAlpha=.06;star(x,C,520,330,'#2ec4b6');x.globalAlpha=1;
+ [[330,150,12,'#d4a017'],[1270,150,12,'#d4a017'],[250,470,9,'#2ec4b6'],[1350,470,9,'#2ec4b6'],[200,700,7,'#e63946'],[1400,700,7,'#e63946']].forEach(v=>star(x,...v));
+ x.textAlign='center';x.textBaseline='alphabetic';
+ x.fillStyle='#14213d';x.font='700 104px Cinzel';x.fillText('CERTIFICATE',C,222);
+ const bw=560,by=246,bh=62;poly(x,[[C-bw/2-60,by+12],[C-bw/2,by+12],[C-bw/2,by+bh+12],[C-bw/2-60,by+bh+12],[C-bw/2-36,by+bh/2+12]],'#21867a');poly(x,[[C+bw/2+60,by+12],[C+bw/2,by+12],[C+bw/2,by+bh+12],[C+bw/2+60,by+bh+12],[C+bw/2+36,by+bh/2+12]],'#21867a');
+ poly(x,[[C-bw/2,by+bh],[C-bw/2+22,by+bh],[C-bw/2+22,by+bh+12]],'#14513f');poly(x,[[C+bw/2,by+bh],[C+bw/2-22,by+bh],[C+bw/2-22,by+bh+12]],'#14513f');
+ x.fillStyle='#2ec4b6';x.fillRect(C-bw/2+22,by,bw-44,bh);x.fillRect(C-bw/2,by,bw,bh);
+ x.fillStyle='#fff';x.font='700 36px Cinzel';try{x.letterSpacing='9px'}catch(e){}x.fillText('OF EXCELLENCE',C+4,by+44);try{x.letterSpacing='0px'}catch(e){}
+ x.fillStyle='#b07d0a';x.font='700 38px "Baloo Bhaijaan 2", Tahoma';x.direction='rtl';x.fillText('شهادة تفوق وتميّز',C,372);x.direction='ltr';
+ x.fillStyle='#4a5470';x.font='italic 32px Georgia, serif';x.fillText('This certificate is proudly presented to',C,438);
+ x.fillStyle='#14213d';fitFont(x,d.name,'#px "Great Vibes", cursive',1000,132);x.fillText(d.name,C,562);
+ x.strokeStyle='#d4a017';x.lineWidth=3;x.beginPath();x.moveTo(C-430,592);x.lineTo(C-24,592);x.moveTo(C+24,592);x.lineTo(C+430,592);x.stroke();
+ poly(x,[[C,580],[C+14,592],[C,604],[C-14,592]],'#d4a017');x.beginPath();x.arc(C-440,592,5,0,7);x.arc(C+440,592,5,0,7);x.fill();
+ x.fillStyle='#4a5470';x.font='31px Georgia, serif';x.fillText('for achieving a perfect score of '+d.right+'/'+d.total+' in the',C,652);
+ x.fillStyle='#14213d';x.font='700 36px Georgia, serif';x.fillText('English Challenge — '+d.mode+' · '+d.grade,C,704);
+ x.fillStyle='#0c6b62';x.font='700 31px "Baloo Bhaijaan 2", Tahoma';x.direction='rtl';x.fillText('لحصوله على الدرجة النهائية في تحدي الإنجليزي ⭐',C,758);x.direction='ltr';
+ const sy=900;poly(x,[[C-50,sy+50],[C-86,sy+165],[C-52,sy+140],[C-26,sy+175],[C-6,sy+60]],'#e63946');poly(x,[[C+50,sy+50],[C+86,sy+165],[C+52,sy+140],[C+26,sy+175],[C+6,sy+60]],'#e63946');
+ wreath(x,C,sy,112);
+ x.beginPath();x.arc(C,sy,88,0,7);x.fillStyle='#d4a017';x.fill();x.beginPath();x.arc(C,sy,80,0,7);x.strokeStyle='#fbf7ec';x.lineWidth=3;x.stroke();
+ x.beginPath();x.arc(C,sy,70,0,7);x.fillStyle='#14213d';x.fill();star(x,C,sy-22,26,'#fca311');
+ x.fillStyle='#fca311';x.font='800 32px Arial';x.fillText('100%',C,sy+32);x.font='700 13px Arial';x.fillStyle='#fbf7ec';x.fillText('PERFECT SCORE',C,sy+52);
+ x.strokeStyle='#14213d';x.lineWidth=2;x.beginPath();x.moveTo(300,975);x.lineTo(600,975);x.moveTo(1000,975);x.lineTo(1300,975);x.stroke();
+ x.fillStyle='#14213d';x.font='600 30px Georgia, serif';x.fillText(d.date,450,960);fitFont(x,'Mr. Mohamed Abdel Atty','#px "Great Vibes", cursive',300,56);x.fillText('Mr. Mohamed Abdel Atty',1150,962);
+ x.fillStyle='#6b7590';x.font='24px Georgia, serif';x.fillText('Date',450,1010);x.fillText('English Teacher',1150,1010);
+ x.fillStyle='#9aa3b8';x.font='18px Arial';x.fillText('Points '+d.points+'  ·  Level '+d.lvl+'  ·  No. '+d.no,450,1046);
  return c;
 }
 
@@ -259,7 +283,7 @@ function next(){
  G.left=G.max=qTime(q.boss);G.lock=false;
  const mult=1+Math.min(3,Math.floor(G.combo/3));
  const short=q.o.every(o=>o.t.length<22);
- app.innerHTML=`<div class="hud"><span class="hearts" aria-label="الأرواح ${G.lives}">${'❤️'.repeat(G.lives)}${'🤍'.repeat(Math.max(0,3-G.lives))}</span><span class="chip gold">⭐ ${G.score}</span><span class="chip combo">🔥 ×${mult}</span><span class="chip">${G.i+1}/${G.total}</span></div>
+ app.innerHTML=`<div class="hud"><span class="hearts" aria-label="القلوب ${G.lives}">${'❤️'.repeat(G.lives)}${'🤍'.repeat(Math.max(0,3-G.lives))}</span><span class="chip gold">⭐ ${G.score}</span><span class="chip combo">🔥 ×${mult}</span><span class="chip">${G.i+1}/${G.total}</span></div>
  <div class="lvl"><i style="width:${G.inLvl/5*100}%"></i></div><div class="lvlt"><span>المستوى ${G.lvl}</span><span>${5-G.inLvl} للمستوى الجاي</span></div>
  <div class="card ${q.boss?'boss':''}" id="cd">${q.boss?'<span class="tag b">👑 سؤال الزعيم ×3</span> ':''}<span class="tag ${q.k}">${q.k=='w'?'🔤 كلمات':'📐 قواعد'}</span>
  <div class="timer" id="tb"><i style="width:100%"></i></div>
@@ -290,14 +314,19 @@ function answer(i){
   G.combo++;G.best=Math.max(G.best,G.combo);G.right++;G.inLvl++;
   const mult=1+Math.min(3,Math.floor((G.combo-1)/3));
   const pts=Math.round((100+Math.max(0,G.left)*10)*mult*(q.boss?3:1));
-  G.score+=pts;sfx.ok();toast('+'+pts+(G.combo>=3?' 🔥'+G.combo:''));
+  G.score+=pts;sfx.ok();sparks($('#o'+ri));
+  $('#cd').insertAdjacentHTML('beforeend',`<div class="fbk ok">${pick(MSG_OK)}<small>+${pts} نقطة${q.boss?' 👑 ×3':''}</small></div>`);
+  if(COMBO[G.combo])setTimeout(()=>{sfx.fan();toast(COMBO[G.combo]);confetti(30)},350);
   if(q.boss){G.pw={half:1,time:1,skip:1};setTimeout(()=>toast('🧰 المساعدات اتجددت!'),700)}
-  if(G.inLvl>=5){G.lvl++;G.inLvl=0;if(G.lives<5)G.lives++;setTimeout(()=>{sfx.lvl();toast('⬆️ المستوى '+G.lvl+' + ❤️');confetti(40)},500)}
+  if(G.inLvl>=5){G.lvl++;G.inLvl=0;if(G.lives<5)G.lives++;setTimeout(()=>{sfx.lvl();toast('⬆️ المستوى '+G.lvl+'! قلب زيادة ❤️');confetti(40)},500)}
  }else{
-  G.combo=0;G.wrong++;G.lives--;sfx.no();$('#cd').classList.add('shake');toast(i<0?'⏰ الوقت خلص':'💔 غلط');
+  const lost=G.combo>=3;G.combo=0;G.wrong++;G.lives--;sfx.no();$('#cd').classList.add('shake');
+  const hs=$('.hearts');if(hs){hs.textContent='❤️'.repeat(Math.max(0,G.lives))+'💔'+'🤍'.repeat(Math.max(0,2-G.lives));hs.classList.add('hit')}
+  const tip=G.lives===1?'⚠️ باقي قلب واحد! ركّز!':G.lives<=0?'💔 القلوب خلصت!':(lost?'الكومبو اتكسر، ابدأ من جديد 💪':'');
+  $('#cd').insertAdjacentHTML('beforeend',`<div class="fbk ${G.lives<=1?'warn':'no'}">${i<0?pick(MSG_TO):pick(MSG_NO)}<small>الإجابة الصح: <span>${esc(q.o[ri].t)}</span></small>${tip?`<small>${tip}</small>`:''}</div>`);
   G.log.push({q:q.q,user:i<0?'(الوقت خلص)':q.o[i].t,model:q.o[ri].t});
  }
- G.i++;setTimeout(next,ok?900:1600);
+ G.i++;setTimeout(next,ok?1100:2200);
 }
 function end(){
  clearInterval(G.tm);
@@ -307,7 +336,7 @@ function end(){
  const badges=[];if(G.best>=5)badges.push('🔥 كومبو '+G.best);if(G.lvl>=3)badges.push('⬆️ وصل المستوى '+G.lvl);if(G.lives>0&&G.i>=G.total)badges.push('🛡️ خلّص كل الأسئلة');if(G.wrong===0&&ans>0)badges.push('💯 من غير غلط');
  const share=`تحدي الإنجليزي — ${S.name}\n${GR[S.g]}\nالنقاط: ${G.score} ${rank[0]}\nصح: ${G.right} من ${ans} (${pct}%)\nأعلى كومبو: ${G.best} | المستوى: ${G.lvl}`;
  app.innerHTML=`<div class="panel res"><div style="font-size:54px">${rank[0]}</div><div class="big">${G.score}</div><div class="rank">${rank[1]}</div>
- ${G.lives<=0?'<p style="margin:6px 0 0;color:#a33">خلصت الأرواح 💔</p>':''}
+ ${G.lives<=0?'<p style="margin:6px 0 0;color:#a33">خلصت القلوب 💔</p>':''}
  <div class="badges">${badges.map(b=>`<span>${b}</span>`).join('')}</div>
  <div class="stats"><div><b>${G.right}/${ans}</b>إجابات صح</div><div><b>${pct}%</b>الدقة</div><div><b>${G.best}</b>أعلى كومبو</div><div><b>${G.lvl}</b>المستوى</div></div>
  ${SHEET_URL?'<div class="send" id="ss">⏳ جاري إرسال النتيجة للمستر...</div>':''}
