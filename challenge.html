@@ -37,6 +37,8 @@ input[type=text]{width:100%;font:inherit;font-size:17px;padding:12px 14px;border
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
 .rules div{background:#fff;border-radius:14px;padding:10px 12px;font-size:15px;color:#3b4663}
 .rules b{display:block;color:var(--ink);font-size:16px}
+.fbb{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;min-height:48px;border-radius:16px;background:#1877f2;color:#fff;font-weight:800;font-size:18px;text-decoration:none;box-shadow:0 5px 0 #0f5bc4}
+.fbb:active{transform:translateY(3px);box-shadow:0 2px 0 #0f5bc4}
 .credit{text-align:center;color:#c9d2e6;font-size:14px;line-height:1.9;margin-top:22px}.credit b{color:var(--gold)}
 </style>
 <div class="sky" id="sky"></div>
@@ -198,10 +200,11 @@ function home(){
 async function sha(t){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
 function unlocked(){try{return localStorage.getItem('ech-key')===PASS_HASH}catch(e){return false}}
 function lock(){
- app.innerHTML=`<div class="logo">${LOGO}<h1>تحدي الإنجليزي</h1><p>اللعبة دي لطلاب المستر بس 🔒</p></div>
+ app.innerHTML=`<div class="logo">${LOGO}<h1>تحدي الإنجليزي</h1><p>اطلب كلمة السر من صفحة المستر 👇</p></div>
  <div class="panel"><form id="lf"><label for="pw">كلمة سر الفصل</label><input type="text" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" placeholder="اكتب كلمة السر">
  <p id="pe" style="color:#c0262f;margin:8px 0 0;min-height:1.5em" role="alert"></p><button class="go" type="submit">🔓 دخول</button></form>
- <p style="font-size:14px;color:#6b7590;margin:12px 0 0;text-align:center">مش معاك كلمة السر؟ اطلبها من المستر.</p></div>${CREDIT}`;
+ <a class="fbb" href="https://www.facebook.com/profile.php?id=61597398462071" target="_blank" rel="noopener">📘 صفحة المستر على فيسبوك</a>
+ <p style="font-size:14px;color:#6b7590;margin:10px 0 0;text-align:center">مش معاك كلمة السر؟ ابعت رسالة للمستر على الصفحة.</p></div>${CREDIT}`;
  const f=$('#lf'),pw=$('#pw');pw.focus();
  f.onsubmit=async e=>{e.preventDefault();const v=pw.value.trim().toLowerCase();if(!v)return;
   if(await sha(v)===PASS_HASH){try{localStorage.setItem('ech-key',PASS_HASH)}catch(e){}sfx.ok();home()}
